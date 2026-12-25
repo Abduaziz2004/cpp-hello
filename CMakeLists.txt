@@ -1,0 +1,52 @@
+cmake_minimum_required(VERSION 3.20)
+project(cpp_hello CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Debug)
+endif()
+
+option(QATTIQ "Ogohlantirishlarni xato deb hisoblash va xotira tekshiruvi (CI uchun)" OFF)
+if(MSVC)
+  add_compile_options(/W4 /utf-8)
+  if(QATTIQ)
+    add_compile_options(/WX)
+  endif()
+else()
+  add_compile_options(-Wall -Wextra -Wpedantic)
+  if(QATTIQ)
+    add_compile_options(-Werror -fsanitize=address,undefined -fno-sanitize-recover=all)
+    add_link_options(-fsanitize=address,undefined)
+  endif()
+endif()
+
+enable_testing()
+add_executable(birinchi main.cpp)
+add_test(NAME birinchi COMMAND birinchi)
+
+# Har dars alohida dastur: 01-salom.cpp -> dars-01-salom
+add_executable(dars_tekshir tests/dars_tekshir.cpp)
+file(GLOB DARSLAR CONFIGURE_DEPENDS darslar/*.cpp)
+foreach(manba ${DARSLAR})
+  get_filename_component(nomi ${manba} NAME_WE)
+  add_executable(dars-${nomi} ${manba})
+  add_test(NAME dars-${nomi} COMMAND dars_tekshir ${manba} $<TARGET_FILE:dars-${nomi}>)
+endforeach()
+
+# mashq — sizning kodingiz, yechim — tayyor javoblar
+add_executable(mashq tests/mashqlar.cpp)
+target_include_directories(mashq PRIVATE mashqlar)
+# Bo'sh mashqda parametrlar hali ishlatilmagan, bu haqda ogohlantirish shart emas
+target_compile_options(mashq PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/wd4100,-Wno-unused-parameter>)
+add_executable(yechim tests/mashqlar.cpp)
+target_include_directories(yechim PRIVATE yechimlar)
+add_test(NAME yechimlar COMMAND yechim)
+
+add_library(daftar_lib STATIC loyiha/daftar.cpp)
+add_executable(daftar loyiha/main.cpp)
+target_link_libraries(daftar PRIVATE daftar_lib)
+add_executable(loyiha_test tests/loyiha.cpp)
+target_link_libraries(loyiha_test PRIVATE daftar_lib)
+add_test(NAME loyiha COMMAND loyiha_test)

@@ -1,0 +1,40 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nomi: GCC, os: ubuntu-24.04, cxx: g++ }
+          - { nomi: Clang, os: ubuntu-24.04, cxx: clang++ }
+          - { nomi: MSVC, os: windows-latest, cxx: cl }
+    name: ${{ matrix.nomi }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sozlash
+        run: cmake -S . -B build -DQATTIQ=ON
+        env:
+          CXX: ${{ matrix.cxx }}
+      - name: Yig'ish
+        run: cmake --build build --config Debug --parallel 4
+      - name: Testlar
+        run: ctest --test-dir build -C Debug --output-on-failure --parallel 4
+      - name: Bo'sh mashqlar qulamasdan ishlaydi
+        if: runner.os == 'Linux'
+        run: |
+          ./build/mashq > natija.txt || true
+          tail -1 natija.txt
+          grep -q "hali yozilmagan" natija.txt
+          ! grep -q "XATO" natija.txt
+      - name: Loyiha klaviaturadan ishlaydi
+        if: runner.os == 'Linux'
+        run: |
+          printf '3\nAli\n90 123 45 67\n3\nVali\n12\n1\n0\n' | ./build/daftar | tee chiqdi.txt
+          grep -q "Ali: +998901234567" chiqdi.txt
+          grep -q "Raqam noto'g'ri" chiqdi.txt
